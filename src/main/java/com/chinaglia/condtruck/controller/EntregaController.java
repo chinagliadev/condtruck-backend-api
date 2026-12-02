@@ -75,7 +75,7 @@ public class EntregaController {
   }
   
   @GetMapping("/movimentacao")
-  public ResponseEntity<List<UltimasMovimentacoes>> movimentacao(@RequestParam String param) {
+  public ResponseEntity<List<UltimasMovimentacoes>> movimentacao() {
       return ResponseEntity.ok(service.movimentacoes());
   }
   

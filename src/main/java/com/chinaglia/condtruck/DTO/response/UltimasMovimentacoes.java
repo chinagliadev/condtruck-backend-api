@@ -1,18 +1,13 @@
 package com.chinaglia.condtruck.DTO.response;
 
-import java.time.Instant;
-
-import com.chinaglia.condtruck.Enum.Plataforma;
-import com.chinaglia.condtruck.Enum.StatusEntrega;
+import java.time.LocalDateTime;
 
 public record UltimasMovimentacoes(
-    String nome,
-    String apartamento,
-    String bloco,
-    String cpf,
-    StatusEntrega statusEntrega,
-    Instant chegada, 
-    Plataforma plataforma
-  ) {
-
-}
+	    String nome,
+	    String apartamento,
+	    String bloco,
+	    String cpf,
+	    String statusEntrega,
+	    LocalDateTime chegada,
+	    String plataforma
+	) {}

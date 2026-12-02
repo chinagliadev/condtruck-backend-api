@@ -69,14 +69,14 @@ public interface EntregaRepository extends JpaRepository<Entrega, Long> {
                 morador.apartamento AS apartamento,
                 morador.bloco AS bloco,
                 morador.cpf AS cpf,
-                entrega.status AS status,
+                entrega.status AS statusEntrega,
                 entrega.data_hora_chegada AS chegada,
                 entrega.plataforma AS plataforma
             FROM tb_entrega AS entrega
             INNER JOIN tb_moradores AS morador
                 ON morador.id = entrega.morador_id
             ORDER BY entrega.id DESC
-            LIMIT 7
+            LIMIT 10
             """, nativeQuery = true)
     List<UltimasMovimentacoes> movimentacoes();
 
