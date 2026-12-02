@@ -10,6 +10,7 @@ import com.chinaglia.condtruck.DTO.request.EntregaRequest;
 import com.chinaglia.condtruck.DTO.request.RegistrarRetiradaRequest;
 import com.chinaglia.condtruck.DTO.response.DashboardResponse;
 import com.chinaglia.condtruck.DTO.response.EntregaResponse;
+import com.chinaglia.condtruck.DTO.response.PlataformaPorEntregaResponse;
 import com.chinaglia.condtruck.DTO.response.UltimasMovimentacoes;
 import com.chinaglia.condtruck.Enum.Status;
 import com.chinaglia.condtruck.Enum.StatusEntrega;
@@ -113,5 +114,9 @@ public class EntregaService {
   public List<UltimasMovimentacoes> movimentacoes(){
     return entregaRepository.movimentacoes();
   }
-
+  
+  public List<PlataformaPorEntregaResponse> plataformaPorEntregas(){
+	  return entregaRepository.plataformaPorEntregas();
+  }
+  
 }

@@ -21,6 +21,7 @@ import com.chinaglia.condtruck.DTO.request.EntregaRequest;
 import com.chinaglia.condtruck.DTO.request.RegistrarRetiradaRequest;
 import com.chinaglia.condtruck.DTO.response.DashboardResponse;
 import com.chinaglia.condtruck.DTO.response.EntregaResponse;
+import com.chinaglia.condtruck.DTO.response.PlataformaPorEntregaResponse;
 import com.chinaglia.condtruck.DTO.response.UltimasMovimentacoes;
 import com.chinaglia.condtruck.service.EntregaService;
 
@@ -79,5 +80,9 @@ public class EntregaController {
       return ResponseEntity.ok(service.movimentacoes());
   }
   
-
+  @GetMapping("/plataformas-entrega")
+  public ResponseEntity<List<PlataformaPorEntregaResponse>> plataformaPorEntregaResponse(){
+	  return ResponseEntity.ok(service.plataformaPorEntregas());
+  }
+  
 }

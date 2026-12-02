@@ -10,6 +10,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import com.chinaglia.condtruck.DTO.response.DashboardResponse;
+import com.chinaglia.condtruck.DTO.response.PlataformaPorEntregaResponse;
 import com.chinaglia.condtruck.DTO.response.UltimasMovimentacoes;
 import com.chinaglia.condtruck.Enum.Status;
 import com.chinaglia.condtruck.Enum.StatusEntrega;
@@ -79,5 +80,11 @@ public interface EntregaRepository extends JpaRepository<Entrega, Long> {
             LIMIT 10
             """, nativeQuery = true)
     List<UltimasMovimentacoes> movimentacoes();
-
+    
+    @Query(value="""
+    		SELECT plataforma as plataforma, count(plataforma) as quantidade
+			FROM tb_entrega
+			GROUP BY plataforma;
+    		""", nativeQuery = true)
+    List<PlataformaPorEntregaResponse> plataformaPorEntregas();
 }
