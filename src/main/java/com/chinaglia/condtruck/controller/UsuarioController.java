@@ -1,0 +1,105 @@
+package com.chinaglia.condtruck.controller;
+
+import java.time.Duration;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.chinaglia.condtruck.DTO.request.LoginRequest;
+import com.chinaglia.condtruck.DTO.request.UsuarioRequest;
+import com.chinaglia.condtruck.model.Usuario;
+import com.chinaglia.condtruck.security.TokenService;
+import com.chinaglia.condtruck.service.UsuarioService;
+
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
+
+@RestController
+@RequestMapping("/auth")
+public class UsuarioController {
+
+  private final UsuarioService usuarioService;
+  private final AuthenticationManager authenticationManager;
+  private final TokenService tokenService;
+
+  @Value("${api.security.token.expiration-minutes}")
+  private long expirationMinutes;
+
+  @Value("${api.security.cookie.secure:false}")
+  private boolean cookieSecure;
+
+  public UsuarioController(UsuarioService usuarioService,
+      AuthenticationManager authenticationManager,
+      TokenService tokenService) {
+    this.usuarioService = usuarioService;
+    this.authenticationManager = authenticationManager;
+    this.tokenService = tokenService;
+  }
+
+  @GetMapping
+  public String status() {
+    return "Rota funcionando";
+  }
+
+  @PostMapping
+  public ResponseEntity<Void> criarUsuario(@RequestBody @Valid UsuarioRequest request) {
+    usuarioService.criarUsuario(request);
+    return ResponseEntity.status(HttpStatus.CREATED).build();
+  }
+
+  @PostMapping("/login")
+  public ResponseEntity<Void> login(@RequestBody @Valid LoginRequest request,
+      HttpServletResponse response) {
+    var authToken = new UsernamePasswordAuthenticationToken(request.email(), request.senha());
+    Authentication auth = authenticationManager.authenticate(authToken); 
+
+    UserDetails usuario = (UserDetails) auth.getPrincipal();
+    String token = tokenService.gerarToken(usuario);
+
+    ResponseCookie cookie = ResponseCookie.from("token", token)
+        .httpOnly(true)
+        .secure(cookieSecure)
+        .sameSite("Lax")
+        .path("/")
+        .maxAge(Duration.ofMinutes(expirationMinutes))
+        .build();
+
+    response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    return ResponseEntity.ok().build();
+  }
+
+  @PostMapping("/logout")
+  public ResponseEntity<Void> logout(HttpServletResponse response) {
+    ResponseCookie cookie = ResponseCookie.from("token", "")
+        .httpOnly(true)
+        .secure(cookieSecure)
+        .sameSite("Lax")
+        .path("/")
+        .maxAge(0)
+        .build();
+
+    response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+    return ResponseEntity.noContent().build();
+  }
+
+  @GetMapping("/me")
+  public ResponseEntity<Map<String, String>> me(@AuthenticationPrincipal Usuario usuario) {
+    return ResponseEntity.ok(Map.of(
+        "nome", usuario.getNome(),
+        "email", usuario.getEmail()));
+  }
+}
