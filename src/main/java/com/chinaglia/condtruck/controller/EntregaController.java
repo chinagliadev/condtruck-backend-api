@@ -20,7 +20,11 @@ import org.springframework.web.bind.annotation.RequestBody;
 import com.chinaglia.condtruck.DTO.request.EntregaRequest;
 import com.chinaglia.condtruck.DTO.request.RegistrarRetiradaRequest;
 import com.chinaglia.condtruck.DTO.response.DashboardResponse;
+import com.chinaglia.condtruck.DTO.response.EntregaPorDiaResponse;
+import com.chinaglia.condtruck.DTO.response.EntregaPorMesResponse;
 import com.chinaglia.condtruck.DTO.response.EntregaResponse;
+import com.chinaglia.condtruck.DTO.response.ListaEntregasParadasHaMaisTempo;
+import com.chinaglia.condtruck.DTO.response.PlataformaPorEntregaResponse;
 import com.chinaglia.condtruck.DTO.response.UltimasMovimentacoes;
 import com.chinaglia.condtruck.service.EntregaService;
 
@@ -125,10 +129,6 @@ public class EntregaController {
   public ResponseEntity<List<UltimasMovimentacoes>> movimentacao() {
       return ResponseEntity.ok(service.movimentacoes());
   }
-<<<<<<< Updated upstream
-  
-
-=======
 
   /**
    * Consulta a quantidade de entregas agrupadas por plataforma.
@@ -169,5 +169,4 @@ public class EntregaController {
   public ResponseEntity<List<ListaEntregasParadasHaMaisTempo>> listaEntregasParadasHaMaisTempo(){
       return ResponseEntity.ok(service.listaEntregasParadasHaMaisTempo());
   }
->>>>>>> Stashed changes
 }

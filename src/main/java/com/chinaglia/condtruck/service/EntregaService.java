@@ -9,7 +9,11 @@ import org.springframework.stereotype.Service;
 import com.chinaglia.condtruck.DTO.request.EntregaRequest;
 import com.chinaglia.condtruck.DTO.request.RegistrarRetiradaRequest;
 import com.chinaglia.condtruck.DTO.response.DashboardResponse;
+import com.chinaglia.condtruck.DTO.response.EntregaPorDiaResponse;
+import com.chinaglia.condtruck.DTO.response.EntregaPorMesResponse;
 import com.chinaglia.condtruck.DTO.response.EntregaResponse;
+import com.chinaglia.condtruck.DTO.response.ListaEntregasParadasHaMaisTempo;
+import com.chinaglia.condtruck.DTO.response.PlataformaPorEntregaResponse;
 import com.chinaglia.condtruck.DTO.response.UltimasMovimentacoes;
 import com.chinaglia.condtruck.Enum.Status;
 import com.chinaglia.condtruck.Enum.StatusEntrega;
@@ -168,8 +172,6 @@ public class EntregaService {
     return entregaRepository.movimentacoes();
   }
 
-<<<<<<< Updated upstream
-=======
   /**
    * Consulta a quantidade de entregas agrupadas por plataforma.
    *
@@ -205,5 +207,4 @@ public class EntregaService {
   public List<ListaEntregasParadasHaMaisTempo> listaEntregasParadasHaMaisTempo(){
     return entregaRepository.listaEntregasParadasHaMaisTempo();
   }
->>>>>>> Stashed changes
 }
