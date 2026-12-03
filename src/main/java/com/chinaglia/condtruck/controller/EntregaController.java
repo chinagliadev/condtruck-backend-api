@@ -26,28 +26,52 @@ import com.chinaglia.condtruck.service.EntregaService;
 
 import jakarta.validation.Valid;
 
+
 @RestController
 @RequestMapping("/entrega")
 public class EntregaController {
 
   private final EntregaService service;
 
+  
   public EntregaController(EntregaService service) {
     this.service = service;
   }
 
+  /**
+   * Registra uma nova entrega.
+   *
+   * @param entregaRequest dados necessários para o cadastro da entrega
+   * @return resposta HTTP 201 (Created) após o registro
+   */
   @PostMapping
   public ResponseEntity<Void> salvar(@RequestBody @Valid EntregaRequest entregaRequest) {
     service.salvarEntrega(entregaRequest);
     return ResponseEntity.status(HttpStatus.CREATED).build();
   }
 
+  /**
+   * Atualiza os dados de uma entrega existente.
+   *
+   * @param entregaRequest dados atualizados da entrega
+   * @param id identificador da entrega
+   * @return resposta HTTP 204 (No Content) após a atualização
+   */
   @PutMapping("/{id}")
   public ResponseEntity<Void> atualizar(@RequestBody @Valid EntregaRequest entregaRequest, @PathVariable Long id) {
     service.atualizar(entregaRequest, id);
     return ResponseEntity.noContent().build();
   }
 
+  /**
+   * Consulta as entregas com suporte a filtros e paginação.
+   *
+   * @param termo termo utilizado na pesquisa
+   * @param pageable parâmetros de paginação e ordenação
+   * @param bloco identificação do bloco do condomínio
+   * @param apartamento identificação do apartamento
+   * @return página contendo as entregas encontradas
+   */
   @GetMapping
   public ResponseEntity<Page<EntregaResponse>> findAllEntrega(
       @RequestParam(required = false, defaultValue = "") String termo,
@@ -57,11 +81,24 @@ public class EntregaController {
     return ResponseEntity.ok(service.findAllMorador(pageable, termo, bloco, apartamento));
   }
 
+  /**
+   * Busca uma entrega pelo identificador.
+   *
+   * @param id identificador da entrega
+   * @return dados da entrega encontrada
+   */
   @GetMapping("/{id}")
   public ResponseEntity<EntregaResponse> findByIdEntrega(@PathVariable Long id) {
     return ResponseEntity.ok(service.findByIdEntrega(id));
   }
 
+  /**
+   * Registra a retirada de uma entrega.
+   *
+   * @param registrarRetiradaRequest dados necessários para registrar a retirada
+   * @param id identificador da entrega
+   * @return resposta HTTP 204 (No Content) após a retirada
+   */
   @PatchMapping("retirar/{id}")
   public ResponseEntity<Void> retirarEntrega(@RequestBody @Valid RegistrarRetiradaRequest registrarRetiradaRequest,
       @PathVariable Long id) {
@@ -69,15 +106,68 @@ public class EntregaController {
     return ResponseEntity.noContent().build();
   }
 
+  /**
+   * Recupera os indicadores consolidados para o dashboard.
+   *
+   * @return dados estatísticos das entregas
+   */
   @GetMapping("/dashboard")
   public ResponseEntity<DashboardResponse> entregasDashboard() {
       return ResponseEntity.ok(service.entregasDashboard());
   }
-  
+
+  /**
+   * Consulta as últimas movimentações registradas.
+   *
+   * @return lista das movimentações recentes
+   */
   @GetMapping("/movimentacao")
   public ResponseEntity<List<UltimasMovimentacoes>> movimentacao() {
       return ResponseEntity.ok(service.movimentacoes());
   }
+<<<<<<< Updated upstream
   
 
+=======
+
+  /**
+   * Consulta a quantidade de entregas agrupadas por plataforma.
+   *
+   * @return lista de entregas agrupadas por plataforma
+   */
+  @GetMapping("/plataformas-entrega")
+  public ResponseEntity<List<PlataformaPorEntregaResponse>> plataformaPorEntrega(){
+      return ResponseEntity.ok(service.plataformaPorEntregas());
+  }
+
+  /**
+   * Consulta a quantidade de entregas agrupadas por mês.
+   *
+   * @return lista de entregas agrupadas mensalmente
+   */
+  @GetMapping("/entrega-por-mes")
+  public ResponseEntity<List<EntregaPorMesResponse>> entregaPorMes(){
+      return ResponseEntity.ok(service.EntregaPorMes());
+  }
+
+  /**
+   * Consulta a quantidade de entregas agrupadas por dia.
+   *
+   * @return lista de entregas agrupadas diariamente
+   */
+  @GetMapping("/entrega-por-dia")
+  public ResponseEntity<List<EntregaPorDiaResponse>> entregaPorDia(){
+      return ResponseEntity.ok(service.entregaPorDia());
+  }
+
+  /**
+   * Recupera as entregas que permanecem aguardando retirada há mais tempo.
+   *
+   * @return lista de entregas ordenadas pelo tempo de permanência
+   */
+  @GetMapping("/entrega-parada-por-mais-tempo")
+  public ResponseEntity<List<ListaEntregasParadasHaMaisTempo>> listaEntregasParadasHaMaisTempo(){
+      return ResponseEntity.ok(service.listaEntregasParadasHaMaisTempo());
+  }
+>>>>>>> Stashed changes
 }

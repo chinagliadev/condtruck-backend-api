@@ -12,6 +12,7 @@ import com.chinaglia.condtruck.mapper.UsuarioMapper;
 import com.chinaglia.condtruck.model.Usuario;
 import com.chinaglia.condtruck.repository.UsuarioRepository;
 
+
 @Service
 public class UsuarioService implements UserDetailsService {
 
@@ -26,6 +27,13 @@ public class UsuarioService implements UserDetailsService {
     this.passwordEncoder = passwordEncoder;
   }
 
+  /**
+   * Cadastra um novo usuário, verificando a unicidade do e-mail e
+   * armazenando a senha em formato criptográfico.
+   *
+   * @param request dados necessários para o cadastro do usuário
+   * @throws EmailJaExisteException caso já exista um usuário cadastrado com o e-mail informado
+   */
   public void criarUsuario(UsuarioRequest request) {
 
     if (usuarioRepository.existsByEmail(request.email())) {
@@ -38,6 +46,14 @@ public class UsuarioService implements UserDetailsService {
     usuarioRepository.save(usuario);
   }
 
+  /**
+   * Recupera os dados de um usuário pelo e-mail para autenticação
+   * junto ao Spring Security.
+   *
+   * @param email endereço de e-mail utilizado como identificador de autenticação
+   * @return detalhes do usuário utilizados pelo mecanismo de autenticação
+   * @throws UsernameNotFoundException caso não exista usuário associado ao e-mail informado
+   */
   @Override
   public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
     return usuarioRepository.findByEmail(email)

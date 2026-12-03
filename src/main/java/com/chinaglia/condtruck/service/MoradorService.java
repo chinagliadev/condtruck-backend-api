@@ -31,6 +31,7 @@ public class MoradorService {
   private final EntregaMapper mapperEntrega;
   private final UsuarioLogadoService usuarioLogadoService;
 
+ 
   public MoradorService(MoradorRepository repository, MoradorMapper mapper, UsuarioLogadoService usuarioLogadoService,
       EntregaMapper mapperEntrega) {
     this.repository = repository;
@@ -39,6 +40,13 @@ public class MoradorService {
     this.mapperEntrega = mapperEntrega;
   }
 
+  /**
+   * Cadastra um novo morador, verificando a existência de CPF duplicado
+   * e vinculando o registro ao usuário autenticado.
+   *
+   * @param request dados necessários para o cadastro do morador
+   * @throws CpfJaExisteException caso já exista um morador cadastrado com o CPF informado
+   */
   @Transactional
   public void criarMorador(MoradorRequestDTO request) {
     Morador morador = mapper.toEntity(request);
@@ -51,6 +59,16 @@ public class MoradorService {
     repository.save(morador);
   }
 
+  /**
+   * Consulta os moradores utilizando filtros textuais e paginação,
+   * desconsiderando registros removidos.
+   *
+   * @param pageable parâmetros de paginação e ordenação
+   * @param termo termo utilizado na pesquisa
+   * @param bloco identificação do bloco do condomínio
+   * @param apartamento identificação do apartamento
+   * @return página contendo os moradores correspondentes aos filtros informados
+   */
   public Page<MoradorResponse> findAllMorador(Pageable pageable, String termo, String bloco, String apartamento) {
     String termoBusca = termo != null ? termo.trim() : "";
     String blocoBusca = bloco != null ? bloco.trim() : "";
@@ -60,10 +78,26 @@ public class MoradorService {
         .map(mapper::toDTO);
   }
 
+  /**
+   * Consulta os moradores utilizando um termo de pesquisa e paginação.
+   *
+   * @param pageable parâmetros de paginação e ordenação
+   * @param termo termo utilizado na pesquisa
+   * @return página contendo os moradores encontrados
+   * @see #findAllMorador(Pageable, String, String, String)
+   */
   public Page<MoradorResponse> findAllMorador(Pageable pageable, String termo) {
     return findAllMorador(pageable, termo, "", "");
   }
 
+  /**
+   * Busca um morador pelo identificador, desconsiderando registros removidos.
+   *
+   * @param id identificador do morador
+   * @return dados do morador encontrado
+   * @throws ObjetoNulloException caso o identificador não seja informado
+   * @throws RecursoNaoEncontradoException caso o morador não seja encontrado ou esteja removido
+   */
   public MoradorResponse buscaMoradorPorId(Long id) {
     if (id == null) {
       throw new ObjetoNulloException("Informe o morador");
@@ -74,6 +108,16 @@ public class MoradorService {
     return mapper.toDTO(morador);
   }
 
+  /**
+   * Atualiza os dados de um morador existente, validando a unicidade do CPF
+   * e preservando o registro original.
+   *
+   * @param id identificador do morador
+   * @param request dados atualizados do morador
+   * @throws ObjetoNulloException caso o identificador seja nulo ou inválido
+   * @throws RecursoNaoEncontradoException caso o morador não seja encontrado
+   * @throws CpfJaExisteException caso o CPF informado pertença a outro morador
+   */
   @Transactional
   public void atualizar(Long id, MoradorRequestDTO request) {
     if (id == null || id <= 0) {
@@ -92,6 +136,13 @@ public class MoradorService {
     repository.save(morador);
   }
 
+  /**
+   * Realiza a remoção lógica de um morador, alterando seu status para REMOVIDO.
+   *
+   * @param id identificador do morador
+   * @throws ObjetoNulloException caso o identificador seja nulo ou inválido
+   * @throws RecursoNaoEncontradoException caso o morador não seja encontrado
+   */
   @Transactional
   public void remover(Long id) {
     if (id == null || id <= 0) {
@@ -103,6 +154,16 @@ public class MoradorService {
     repository.save(morador);
   }
 
+  /**
+   * Consulta o histórico de entregas vinculadas a um morador,
+   * utilizando paginação e filtro textual.
+   *
+   * @param pageable parâmetros de paginação e ordenação
+   * @param id identificador do morador
+   * @param termo termo utilizado na pesquisa das entregas
+   * @return dados do morador acompanhados da página de entregas relacionadas
+   * @throws EntityNotFoundException caso o morador não seja encontrado ou esteja inativo
+   */
   public MoradorEntrega buscarEntregasPorMorador(Pageable pageable, Long id, String termo) {
     MoradorResponse moradorResponse = repository.findByIdAndStatusNot(id, Status.INATIVO)
         .map(mapper::toDTO)
@@ -115,12 +176,14 @@ public class MoradorService {
     return new MoradorEntrega(moradorResponse, entregas);
   }
 
+  /**
+   * Recupera os blocos cadastrados no condomínio.
+   *
+   * @return lista de blocos disponíveis
+   */
   public List<BlocoResponse> buscarBlocos() {
     return repository.buscarBlocos().stream()
         .map(BlocoResponse::new)
         .toList();
   }
-
-
-  
 }

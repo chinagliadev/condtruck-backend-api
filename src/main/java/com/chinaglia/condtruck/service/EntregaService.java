@@ -30,6 +30,7 @@ public class EntregaService {
   private final EntregaMapper mapper;
   private final UsuarioLogadoService usuarioLogadoService;
 
+ 
   public EntregaService(MoradorRepository moradorRepository, EntregaRepository entregaRepository, EntregaMapper mapper,
       UsuarioLogadoService usuarioLogadoService) {
     this.moradorRepository = moradorRepository;
@@ -38,6 +39,13 @@ public class EntregaService {
     this.usuarioLogadoService = usuarioLogadoService;
   }
 
+  /**
+   * Registra uma nova entrega, vinculando-a ao morador destinatário e ao usuário
+   * responsável pelo recebimento.
+   *
+   * @param request dados necessários para o cadastro da entrega
+   * @throws RecursoNaoEncontradoException caso o morador não seja encontrado ou esteja removido
+   */
   public void salvarEntrega(EntregaRequest request) {
 
     Morador morador = moradorRepository.findByIdAndStatusNot(request.moradorId(), Status.REMOVIDO)
@@ -53,6 +61,15 @@ public class EntregaService {
     entregaRepository.save(entrega);
   }
 
+  /**
+   * Consulta as entregas utilizando filtros textuais e paginação.
+   *
+   * @param pageable parâmetros de paginação e ordenação
+   * @param termo termo utilizado na pesquisa
+   * @param bloco identificação do bloco do condomínio
+   * @param apartamento identificação do apartamento
+   * @return página contendo as entregas correspondentes aos filtros informados
+   */
   public Page<EntregaResponse> findAllMorador(Pageable pageable, String termo, String bloco, String apartamento) {
 
     String termoBusca = (termo == null) ? "" : termo.trim();
@@ -64,6 +81,15 @@ public class EntregaService {
         .map(mapper::toDto);
   }
 
+  /**
+   * Busca uma entrega pelo identificador, considerando apenas entregas
+   * que estejam aguardando retirada.
+   *
+   * @param id identificador da entrega
+   * @return dados da entrega encontrada
+   * @throws RecursoNaoEncontradoException caso a entrega não seja encontrada
+   *         ou não esteja aguardando retirada
+   */
   public EntregaResponse findByIdEntrega(Long id) {
     Entrega entrega = entregaRepository
         .buscarPorIdEStatus(id, StatusEntrega.AGUARDANDO_RETIRADA)
@@ -71,6 +97,15 @@ public class EntregaService {
     return mapper.toDto(entrega);
   }
 
+  /**
+   * Atualiza os dados de uma entrega existente, permitindo alterações
+   * somente enquanto estiver aguardando retirada.
+   *
+   * @param request dados atualizados da entrega
+   * @param id identificador da entrega
+   * @throws RecursoNaoEncontradoException caso o morador ou a entrega não sejam encontrados
+   * @throws OperacaoNaoPermitidaException caso a entrega não esteja aguardando retirada
+   */
   public void atualizar(EntregaRequest request, Long id) {
 
     Morador morador = moradorRepository.findByIdAndStatusNot(request.moradorId(), Status.REMOVIDO)
@@ -88,6 +123,15 @@ public class EntregaService {
     entregaRepository.save(entrega);
   }
 
+  /**
+   * Registra a retirada de uma entrega, atualizando seu status, data e
+   * morador responsável pela retirada.
+   *
+   * @param registrarRetiradaRequest dados do morador responsável pela retirada
+   * @param id identificador da entrega
+   * @throws RecursoNaoEncontradoException caso a entrega ou o morador não sejam encontrados
+   * @throws OperacaoNaoPermitidaException caso a entrega não esteja aguardando retirada
+   */
   public void retirarEntrega(RegistrarRetiradaRequest registrarRetiradaRequest, Long id) {
 
     Entrega entrega = entregaRepository.findById(id)
@@ -106,12 +150,60 @@ public class EntregaService {
     entregaRepository.save(entrega);
   }
 
+  /**
+   * Recupera os indicadores consolidados utilizados no dashboard.
+   *
+   * @return dados estatísticos das entregas
+   */
   public DashboardResponse entregasDashboard(){
     return entregaRepository.entregaDashboard();
   }
 
+  /**
+   * Consulta as últimas movimentações registradas no sistema.
+   *
+   * @return lista das movimentações recentes
+   */
   public List<UltimasMovimentacoes> movimentacoes(){
     return entregaRepository.movimentacoes();
   }
 
+<<<<<<< Updated upstream
+=======
+  /**
+   * Consulta a quantidade de entregas agrupadas por plataforma.
+   *
+   * @return lista de indicadores por plataforma de entrega
+   */
+  public List<PlataformaPorEntregaResponse> plataformaPorEntregas(){
+    return entregaRepository.plataformaPorEntregas();
+  }
+
+  /**
+   * Consulta a quantidade de entregas agrupadas por mês.
+   *
+   * @return lista de indicadores mensais de entregas
+   */
+  public List<EntregaPorMesResponse> EntregaPorMes(){
+    return entregaRepository.EntregaPorMes();
+  }
+
+  /**
+   * Consulta a quantidade de entregas agrupadas por dia.
+   *
+   * @return lista de indicadores diários de entregas
+   */
+  public List<EntregaPorDiaResponse> entregaPorDia(){
+    return entregaRepository.entregaPorDia();
+  }
+
+  /**
+   * Recupera as entregas que permanecem aguardando retirada há mais tempo.
+   *
+   * @return lista de entregas ordenadas pelo tempo de permanência
+   */
+  public List<ListaEntregasParadasHaMaisTempo> listaEntregasParadasHaMaisTempo(){
+    return entregaRepository.listaEntregasParadasHaMaisTempo();
+  }
+>>>>>>> Stashed changes
 }

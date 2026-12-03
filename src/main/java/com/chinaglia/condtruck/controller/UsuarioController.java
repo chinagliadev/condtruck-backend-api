@@ -42,6 +42,7 @@ public class UsuarioController {
   @Value("${api.security.cookie.secure:false}")
   private boolean cookieSecure;
 
+ 
   public UsuarioController(UsuarioService usuarioService,
       AuthenticationManager authenticationManager,
       TokenService tokenService) {
@@ -50,22 +51,42 @@ public class UsuarioController {
     this.tokenService = tokenService;
   }
 
+  /**
+   * Verifica a disponibilidade da rota de autenticação.
+   *
+   * @return mensagem indicando que a rota está funcionando
+   */
   @GetMapping
   public String status() {
     return "Rota funcionando";
   }
 
+  /**
+   * Realiza o cadastro de um novo usuário no sistema.
+   *
+   * @param request dados necessários para o cadastro do usuário
+   * @return resposta HTTP 201 (Created) após o cadastro
+   */
   @PostMapping
   public ResponseEntity<Void> criarUsuario(@RequestBody @Valid UsuarioRequest request) {
     usuarioService.criarUsuario(request);
     return ResponseEntity.status(HttpStatus.CREATED).build();
   }
 
+  /**
+   * Autentica o usuário utilizando suas credenciais e gera um token JWT,
+   * disponibilizado por meio de um cookie HTTP-only.
+   *
+   * @param request credenciais de acesso contendo e-mail e senha
+   * @param response resposta HTTP utilizada para adicionar o cookie de autenticação
+   * @return resposta HTTP 200 (OK) após a autenticação
+   * @throws org.springframework.security.core.AuthenticationException caso as credenciais sejam inválidas
+   */
   @PostMapping("/login")
   public ResponseEntity<Void> login(@RequestBody @Valid LoginRequest request,
       HttpServletResponse response) {
     var authToken = new UsernamePasswordAuthenticationToken(request.email(), request.senha());
-    Authentication auth = authenticationManager.authenticate(authToken); 
+    Authentication auth = authenticationManager.authenticate(authToken);
 
     UserDetails usuario = (UserDetails) auth.getPrincipal();
     String token = tokenService.gerarToken(usuario);
@@ -82,6 +103,13 @@ public class UsuarioController {
     return ResponseEntity.ok().build();
   }
 
+  /**
+   * Encerra a sessão do usuário removendo o cookie de autenticação
+   * do navegador por meio de sua expiração imediata.
+   *
+   * @param response resposta HTTP utilizada para invalidar o cookie
+   * @return resposta HTTP 204 (No Content) após o logout
+   */
   @PostMapping("/logout")
   public ResponseEntity<Void> logout(HttpServletResponse response) {
     ResponseCookie cookie = ResponseCookie.from("token", "")
@@ -96,6 +124,12 @@ public class UsuarioController {
     return ResponseEntity.noContent().build();
   }
 
+  /**
+   * Recupera os dados básicos do usuário autenticado na sessão atual.
+   *
+   * @param usuario usuário autenticado, disponibilizado pelo Spring Security
+   * @return informações do usuário contendo nome e e-mail
+   */
   @GetMapping("/me")
   public ResponseEntity<Map<String, String>> me(@AuthenticationPrincipal Usuario usuario) {
     return ResponseEntity.ok(Map.of(
