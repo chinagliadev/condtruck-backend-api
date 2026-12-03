@@ -20,7 +20,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import com.chinaglia.condtruck.DTO.request.EntregaRequest;
 import com.chinaglia.condtruck.DTO.request.RegistrarRetiradaRequest;
 import com.chinaglia.condtruck.DTO.response.DashboardResponse;
+import com.chinaglia.condtruck.DTO.response.EntregaPorDiaResponse;
+import com.chinaglia.condtruck.DTO.response.EntregaPorMesResponse;
 import com.chinaglia.condtruck.DTO.response.EntregaResponse;
+import com.chinaglia.condtruck.DTO.response.ListaEntregasParadasHaMaisTempo;
 import com.chinaglia.condtruck.DTO.response.PlataformaPorEntregaResponse;
 import com.chinaglia.condtruck.DTO.response.UltimasMovimentacoes;
 import com.chinaglia.condtruck.service.EntregaService;
@@ -81,8 +84,23 @@ public class EntregaController {
   }
   
   @GetMapping("/plataformas-entrega")
-  public ResponseEntity<List<PlataformaPorEntregaResponse>> plataformaPorEntregaResponse(){
+  public ResponseEntity<List<PlataformaPorEntregaResponse>> plataformaPorEntrega(){
 	  return ResponseEntity.ok(service.plataformaPorEntregas());
+  }
+  
+  @GetMapping("/entrega-por-mes")
+  public ResponseEntity<List<EntregaPorMesResponse>> entregaPorMes(){
+	  return ResponseEntity.ok(service.EntregaPorMes());
+  }
+  
+  @GetMapping("/entrega-por-dia")
+  public ResponseEntity<List<EntregaPorDiaResponse>> entregaPorDia(){
+      return ResponseEntity.ok(service.entregaPorDia());
+  }
+  
+  @GetMapping("/entrega-parada-por-mais-tempo")
+  public ResponseEntity<List<ListaEntregasParadasHaMaisTempo>> listaEntregasParadasHaMaisTempo(){
+	  return ResponseEntity.ok(service.listaEntregasParadasHaMaisTempo());
   }
   
 }
