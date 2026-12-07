@@ -58,6 +58,8 @@ public class Entrega implements Serializable {
   @Column(nullable = false)
   private StatusEntrega status = StatusEntrega.AGUARDANDO_RETIRADA;
 
+  private String caminhoFoto;
+
   public Entrega() {
   }
 
@@ -167,4 +169,13 @@ public class Entrega implements Serializable {
       return false;
     return true;
   }
+
+  public String getCaminhoFoto() {
+    return caminhoFoto;
+  }
+
+  public void setCaminhoFoto(String caminhoFoto) {
+    this.caminhoFoto = caminhoFoto;
+  }
+
 }

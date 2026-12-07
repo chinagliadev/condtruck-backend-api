@@ -2,6 +2,8 @@ package com.chinaglia.condtruck.mapper;
 
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
+import org.mapstruct.Named;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import com.chinaglia.condtruck.DTO.request.EntregaRequest;
 import com.chinaglia.condtruck.DTO.response.EntregaResponse;
@@ -27,6 +29,7 @@ public interface EntregaMapper {
   @Mapping(source = "recebidaPor.nome", target = "recebidoPor")
   @Mapping(source = "dataHoraRetirada", target = "dataRetirada")
   @Mapping(source = "retiradoPor.nome", target = "retiradaPor")
+  @Mapping(source = "caminhoFoto", target = "fotoUrl", qualifiedByName = "montarFotoUrl")
   EntregaResponse toDto(Entrega entrega);
 
   default String map(StatusEntrega status) {
@@ -35,5 +38,16 @@ public interface EntregaMapper {
 
   default String map(Plataforma plataforma) {
     return plataforma != null ? plataforma.getDescricao() : null;
+  }
+
+  @Named("montarFotoUrl")
+  default String montarFotoUrl(String caminhoFoto) {
+    if (caminhoFoto == null) {
+      return null;
+    }
+    return ServletUriComponentsBuilder.fromCurrentContextPath()
+        .path("/uploads/entregas/")
+        .path(caminhoFoto)
+        .toUriString();
   }
 }
