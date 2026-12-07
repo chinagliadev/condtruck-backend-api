@@ -2,14 +2,18 @@ package com.chinaglia.condtruck.controller;
 
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -30,27 +34,21 @@ import com.chinaglia.condtruck.service.EntregaService;
 
 import jakarta.validation.Valid;
 
-
 @RestController
 @RequestMapping("/entrega")
 public class EntregaController {
 
   private final EntregaService service;
 
-  
   public EntregaController(EntregaService service) {
     this.service = service;
   }
 
-  /**
-   * Registra uma nova entrega.
-   *
-   * @param entregaRequest dados necessários para o cadastro da entrega
-   * @return resposta HTTP 201 (Created) após o registro
-   */
-  @PostMapping
-  public ResponseEntity<Void> salvar(@RequestBody @Valid EntregaRequest entregaRequest) {
-    service.salvarEntrega(entregaRequest);
+  @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  public ResponseEntity<Void> salvar(
+      @RequestPart("entrega") @Valid EntregaRequest entregaRequest,
+      @RequestPart(value = "foto", required = false) MultipartFile foto) throws IOException {
+    service.salvarEntrega(entregaRequest, foto);
     return ResponseEntity.status(HttpStatus.CREATED).build();
   }
 
@@ -58,21 +56,24 @@ public class EntregaController {
    * Atualiza os dados de uma entrega existente.
    *
    * @param entregaRequest dados atualizados da entrega
-   * @param id identificador da entrega
+   * @param id             identificador da entrega
    * @return resposta HTTP 204 (No Content) após a atualização
    */
-  @PutMapping("/{id}")
-  public ResponseEntity<Void> atualizar(@RequestBody @Valid EntregaRequest entregaRequest, @PathVariable Long id) {
-    service.atualizar(entregaRequest, id);
+  @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  public ResponseEntity<Void> atualizar(
+      @RequestPart("entrega") @Valid EntregaRequest entregaRequest,
+      @RequestPart(value = "foto", required = false) MultipartFile foto,
+      @PathVariable Long id) throws IOException {
+    service.atualizar(entregaRequest, foto, id);
     return ResponseEntity.noContent().build();
   }
 
   /**
    * Consulta as entregas com suporte a filtros e paginação.
    *
-   * @param termo termo utilizado na pesquisa
-   * @param pageable parâmetros de paginação e ordenação
-   * @param bloco identificação do bloco do condomínio
+   * @param termo       termo utilizado na pesquisa
+   * @param pageable    parâmetros de paginação e ordenação
+   * @param bloco       identificação do bloco do condomínio
    * @param apartamento identificação do apartamento
    * @return página contendo as entregas encontradas
    */
@@ -100,7 +101,7 @@ public class EntregaController {
    * Registra a retirada de uma entrega.
    *
    * @param registrarRetiradaRequest dados necessários para registrar a retirada
-   * @param id identificador da entrega
+   * @param id                       identificador da entrega
    * @return resposta HTTP 204 (No Content) após a retirada
    */
   @PatchMapping("retirar/{id}")
@@ -117,7 +118,7 @@ public class EntregaController {
    */
   @GetMapping("/dashboard")
   public ResponseEntity<DashboardResponse> entregasDashboard() {
-      return ResponseEntity.ok(service.entregasDashboard());
+    return ResponseEntity.ok(service.entregasDashboard());
   }
 
   /**
@@ -127,7 +128,7 @@ public class EntregaController {
    */
   @GetMapping("/movimentacao")
   public ResponseEntity<List<UltimasMovimentacoes>> movimentacao() {
-      return ResponseEntity.ok(service.movimentacoes());
+    return ResponseEntity.ok(service.movimentacoes());
   }
 
   /**
@@ -136,8 +137,8 @@ public class EntregaController {
    * @return lista de entregas agrupadas por plataforma
    */
   @GetMapping("/plataformas-entrega")
-  public ResponseEntity<List<PlataformaPorEntregaResponse>> plataformaPorEntrega(){
-      return ResponseEntity.ok(service.plataformaPorEntregas());
+  public ResponseEntity<List<PlataformaPorEntregaResponse>> plataformaPorEntrega() {
+    return ResponseEntity.ok(service.plataformaPorEntregas());
   }
 
   /**
@@ -146,8 +147,8 @@ public class EntregaController {
    * @return lista de entregas agrupadas mensalmente
    */
   @GetMapping("/entrega-por-mes")
-  public ResponseEntity<List<EntregaPorMesResponse>> entregaPorMes(){
-      return ResponseEntity.ok(service.EntregaPorMes());
+  public ResponseEntity<List<EntregaPorMesResponse>> entregaPorMes() {
+    return ResponseEntity.ok(service.EntregaPorMes());
   }
 
   /**
@@ -156,8 +157,8 @@ public class EntregaController {
    * @return lista de entregas agrupadas diariamente
    */
   @GetMapping("/entrega-por-dia")
-  public ResponseEntity<List<EntregaPorDiaResponse>> entregaPorDia(){
-      return ResponseEntity.ok(service.entregaPorDia());
+  public ResponseEntity<List<EntregaPorDiaResponse>> entregaPorDia() {
+    return ResponseEntity.ok(service.entregaPorDia());
   }
 
   /**
@@ -166,7 +167,7 @@ public class EntregaController {
    * @return lista de entregas ordenadas pelo tempo de permanência
    */
   @GetMapping("/entrega-parada-por-mais-tempo")
-  public ResponseEntity<List<ListaEntregasParadasHaMaisTempo>> listaEntregasParadasHaMaisTempo(){
-      return ResponseEntity.ok(service.listaEntregasParadasHaMaisTempo());
+  public ResponseEntity<List<ListaEntregasParadasHaMaisTempo>> listaEntregasParadasHaMaisTempo() {
+    return ResponseEntity.ok(service.listaEntregasParadasHaMaisTempo());
   }
 }

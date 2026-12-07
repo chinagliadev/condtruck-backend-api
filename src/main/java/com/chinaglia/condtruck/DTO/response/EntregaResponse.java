@@ -12,7 +12,8 @@ public record EntregaResponse(
   String recebidoPor,
   Instant dataRetirada,
   String status,
-  String retiradaPor
+  String retiradaPor,
+  String fotoUrl
 ) {
   
 }

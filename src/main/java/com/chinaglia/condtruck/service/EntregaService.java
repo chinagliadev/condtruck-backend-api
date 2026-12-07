@@ -1,11 +1,18 @@
 package com.chinaglia.condtruck.service;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
 import com.chinaglia.condtruck.DTO.request.EntregaRequest;
 import com.chinaglia.condtruck.DTO.request.RegistrarRetiradaRequest;
 import com.chinaglia.condtruck.DTO.response.DashboardResponse;
@@ -34,7 +41,6 @@ public class EntregaService {
   private final EntregaMapper mapper;
   private final UsuarioLogadoService usuarioLogadoService;
 
- 
   public EntregaService(MoradorRepository moradorRepository, EntregaRepository entregaRepository, EntregaMapper mapper,
       UsuarioLogadoService usuarioLogadoService) {
     this.moradorRepository = moradorRepository;
@@ -48,9 +54,10 @@ public class EntregaService {
    * responsável pelo recebimento.
    *
    * @param request dados necessários para o cadastro da entrega
-   * @throws RecursoNaoEncontradoException caso o morador não seja encontrado ou esteja removido
+   * @throws RecursoNaoEncontradoException caso o morador não seja encontrado ou
+   *                                       esteja removido
    */
-  public void salvarEntrega(EntregaRequest request) {
+  public void salvarEntrega(EntregaRequest request, MultipartFile foto) throws IOException {
 
     Morador morador = moradorRepository.findByIdAndStatusNot(request.moradorId(), Status.REMOVIDO)
         .orElseThrow(() -> new RecursoNaoEncontradoException("Morador informado não encontrado ou indisponível"));
@@ -62,15 +69,19 @@ public class EntregaService {
     entrega.setStatus(StatusEntrega.AGUARDANDO_RETIRADA);
     entrega.setRecebidaPor(usuario);
 
+    if (foto != null && !foto.isEmpty()) {
+      entrega.setCaminhoFoto(salvarFoto(foto));
+    }
+
     entregaRepository.save(entrega);
   }
 
   /**
    * Consulta as entregas utilizando filtros textuais e paginação.
    *
-   * @param pageable parâmetros de paginação e ordenação
-   * @param termo termo utilizado na pesquisa
-   * @param bloco identificação do bloco do condomínio
+   * @param pageable    parâmetros de paginação e ordenação
+   * @param termo       termo utilizado na pesquisa
+   * @param bloco       identificação do bloco do condomínio
    * @param apartamento identificação do apartamento
    * @return página contendo as entregas correspondentes aos filtros informados
    */
@@ -92,7 +103,7 @@ public class EntregaService {
    * @param id identificador da entrega
    * @return dados da entrega encontrada
    * @throws RecursoNaoEncontradoException caso a entrega não seja encontrada
-   *         ou não esteja aguardando retirada
+   *                                       ou não esteja aguardando retirada
    */
   public EntregaResponse findByIdEntrega(Long id) {
     Entrega entrega = entregaRepository
@@ -103,14 +114,19 @@ public class EntregaService {
 
   /**
    * Atualiza os dados de uma entrega existente, permitindo alterações
-   * somente enquanto estiver aguardando retirada.
+   * somente enquanto estiver aguardando retirada. Se uma nova foto for
+   * enviada, ela substitui a foto atual; caso contrário, a foto existente
+   * é mantida.
    *
    * @param request dados atualizados da entrega
-   * @param id identificador da entrega
-   * @throws RecursoNaoEncontradoException caso o morador ou a entrega não sejam encontrados
-   * @throws OperacaoNaoPermitidaException caso a entrega não esteja aguardando retirada
+   * @param foto    nova foto da entrega (opcional)
+   * @param id      identificador da entrega
+   * @throws RecursoNaoEncontradoException caso o morador ou a entrega não sejam
+   *                                       encontrados
+   * @throws OperacaoNaoPermitidaException caso a entrega não esteja aguardando
+   *                                       retirada
    */
-  public void atualizar(EntregaRequest request, Long id) {
+  public void atualizar(EntregaRequest request, MultipartFile foto, Long id) throws IOException {
 
     Morador morador = moradorRepository.findByIdAndStatusNot(request.moradorId(), Status.REMOVIDO)
         .orElseThrow(() -> new RecursoNaoEncontradoException("Morador informado não encontrado ou indisponível"));
@@ -124,7 +140,20 @@ public class EntregaService {
     entrega.setDestinatario(morador);
     entrega.setPlataforma(request.plataforma());
     entrega.setDescricao(request.descricao());
+
+    if (foto != null && !foto.isEmpty()) {
+      entrega.setCaminhoFoto(salvarFoto(foto));
+    }
+
     entregaRepository.save(entrega);
+  }
+
+  private String salvarFoto(MultipartFile foto) throws IOException {
+    String nomeArquivo = UUID.randomUUID() + "_" + foto.getOriginalFilename();
+    Path destino = Paths.get("uploads/entregas").resolve(nomeArquivo);
+    Files.createDirectories(destino.getParent());
+    foto.transferTo(destino);
+    return nomeArquivo;
   }
 
   /**
@@ -132,9 +161,11 @@ public class EntregaService {
    * morador responsável pela retirada.
    *
    * @param registrarRetiradaRequest dados do morador responsável pela retirada
-   * @param id identificador da entrega
-   * @throws RecursoNaoEncontradoException caso a entrega ou o morador não sejam encontrados
-   * @throws OperacaoNaoPermitidaException caso a entrega não esteja aguardando retirada
+   * @param id                       identificador da entrega
+   * @throws RecursoNaoEncontradoException caso a entrega ou o morador não sejam
+   *                                       encontrados
+   * @throws OperacaoNaoPermitidaException caso a entrega não esteja aguardando
+   *                                       retirada
    */
   public void retirarEntrega(RegistrarRetiradaRequest registrarRetiradaRequest, Long id) {
 
@@ -159,7 +190,7 @@ public class EntregaService {
    *
    * @return dados estatísticos das entregas
    */
-  public DashboardResponse entregasDashboard(){
+  public DashboardResponse entregasDashboard() {
     return entregaRepository.entregaDashboard();
   }
 
@@ -168,7 +199,7 @@ public class EntregaService {
    *
    * @return lista das movimentações recentes
    */
-  public List<UltimasMovimentacoes> movimentacoes(){
+  public List<UltimasMovimentacoes> movimentacoes() {
     return entregaRepository.movimentacoes();
   }
 
@@ -177,7 +208,7 @@ public class EntregaService {
    *
    * @return lista de indicadores por plataforma de entrega
    */
-  public List<PlataformaPorEntregaResponse> plataformaPorEntregas(){
+  public List<PlataformaPorEntregaResponse> plataformaPorEntregas() {
     return entregaRepository.plataformaPorEntregas();
   }
 
@@ -186,7 +217,7 @@ public class EntregaService {
    *
    * @return lista de indicadores mensais de entregas
    */
-  public List<EntregaPorMesResponse> EntregaPorMes(){
+  public List<EntregaPorMesResponse> EntregaPorMes() {
     return entregaRepository.EntregaPorMes();
   }
 
@@ -195,7 +226,7 @@ public class EntregaService {
    *
    * @return lista de indicadores diários de entregas
    */
-  public List<EntregaPorDiaResponse> entregaPorDia(){
+  public List<EntregaPorDiaResponse> entregaPorDia() {
     return entregaRepository.entregaPorDia();
   }
 
@@ -204,7 +235,7 @@ public class EntregaService {
    *
    * @return lista de entregas ordenadas pelo tempo de permanência
    */
-  public List<ListaEntregasParadasHaMaisTempo> listaEntregasParadasHaMaisTempo(){
+  public List<ListaEntregasParadasHaMaisTempo> listaEntregasParadasHaMaisTempo() {
     return entregaRepository.listaEntregasParadasHaMaisTempo();
   }
 }
