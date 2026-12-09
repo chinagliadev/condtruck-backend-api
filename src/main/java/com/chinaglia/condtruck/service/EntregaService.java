@@ -5,13 +5,18 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.chinaglia.condtruck.DTO.request.EntregaRequest;
 import com.chinaglia.condtruck.DTO.request.RegistrarRetiradaRequest;
@@ -40,6 +45,8 @@ public class EntregaService {
   private final EntregaRepository entregaRepository;
   private final EntregaMapper mapper;
   private final UsuarioLogadoService usuarioLogadoService;
+
+  private static final ZoneId ZONA = ZoneId.of("America/Sao_Paulo");
 
   public EntregaService(MoradorRepository moradorRepository, EntregaRepository entregaRepository, EntregaMapper mapper,
       UsuarioLogadoService usuarioLogadoService) {
@@ -85,14 +92,29 @@ public class EntregaService {
    * @param apartamento identificação do apartamento
    * @return página contendo as entregas correspondentes aos filtros informados
    */
-  public Page<EntregaResponse> findAllMorador(Pageable pageable, String termo, String bloco, String apartamento) {
 
-    String termoBusca = (termo == null) ? "" : termo.trim();
-    String blocoBusca = (bloco == null) ? "" : bloco.trim();
-    String apartamentoBusca = (apartamento == null) ? "" : apartamento.trim();
+  public Page<EntregaResponse> findAllMorador(Pageable pageable, String termo, String bloco,
+      String apartamento, StatusEntrega statusEntrega, LocalDate dataInicio, LocalDate dataFim) {
+
+    String termoBusca = termo == null ? "" : termo.trim();
+    String blocoBusca = bloco == null ? "" : bloco.trim();
+    String apartamentoBusca = apartamento == null ? "" : apartamento.trim();
+
+    LocalDate inicio = dataInicio != null ? dataInicio
+        : dataFim != null ? dataFim
+            : LocalDate.now(ZONA);
+    LocalDate fim = dataFim != null ? dataFim : inicio;
+
+    if (fim.isBefore(inicio)) {
+      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+          "dataFim não pode ser anterior a dataInicio");
+    }
+
+    Instant de = inicio.atStartOfDay(ZONA).toInstant();
+    Instant ate = fim.plusDays(1).atStartOfDay(ZONA).toInstant();
 
     return entregaRepository
-        .buscar(Status.ATIVO, termoBusca, blocoBusca, apartamentoBusca, pageable)
+        .buscar(Status.ATIVO, termoBusca, blocoBusca, apartamentoBusca, statusEntrega, de, ate, pageable)
         .map(mapper::toDto);
   }
 

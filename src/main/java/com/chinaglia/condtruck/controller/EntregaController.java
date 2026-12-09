@@ -7,11 +7,13 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -30,6 +32,7 @@ import com.chinaglia.condtruck.DTO.response.EntregaResponse;
 import com.chinaglia.condtruck.DTO.response.ListaEntregasParadasHaMaisTempo;
 import com.chinaglia.condtruck.DTO.response.PlataformaPorEntregaResponse;
 import com.chinaglia.condtruck.DTO.response.UltimasMovimentacoes;
+import com.chinaglia.condtruck.Enum.StatusEntrega;
 import com.chinaglia.condtruck.service.EntregaService;
 
 import jakarta.validation.Valid;
@@ -80,10 +83,14 @@ public class EntregaController {
   @GetMapping
   public ResponseEntity<Page<EntregaResponse>> findAllEntrega(
       @RequestParam(required = false, defaultValue = "") String termo,
-      @PageableDefault(size = 10, sort = "id") Pageable pageable,
       @RequestParam(required = false, defaultValue = "") String bloco,
-      @RequestParam(required = false, defaultValue = "") String apartamento) {
-    return ResponseEntity.ok(service.findAllMorador(pageable, termo, bloco, apartamento));
+      @RequestParam(required = false, defaultValue = "") String apartamento,
+      @RequestParam(required = false) StatusEntrega status,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+      @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
+      @PageableDefault(size = 10, sort = "id") Pageable pageable) {
+    return ResponseEntity.ok(
+        service.findAllMorador(pageable, termo, bloco, apartamento, status, dataInicio, dataFim));
   }
 
   /**

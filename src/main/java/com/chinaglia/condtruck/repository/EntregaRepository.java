@@ -1,5 +1,7 @@
 package com.chinaglia.condtruck.repository;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -22,21 +24,27 @@ import com.chinaglia.condtruck.model.Entrega;
 public interface EntregaRepository extends JpaRepository<Entrega, Long> {
 
     @Query("""
-            SELECT e FROM Entrega e
-            WHERE e.destinatario.status = :status
-              AND (
-				    :termo = ''
-				    OR LOWER(e.destinatario.nome) LIKE LOWER(CONCAT('%', :termo, '%'))
-				    OR e.destinatario.cpf LIKE CONCAT('%', :termo, '%')
-				)
-              AND (:bloco = '' 		 OR e.destinatario.bloco = :bloco)
-              AND (:apartamento = '' OR e.destinatario.apartamento = :apartamento)
+                SELECT e FROM Entrega e
+                WHERE e.destinatario.status = :statusDestinatario
+                  AND (
+                        :termo = ''
+                        OR LOWER(e.destinatario.nome) LIKE LOWER(CONCAT('%', :termo, '%'))
+                        OR e.destinatario.cpf LIKE CONCAT('%', :termo, '%')
+                      )
+                  AND (:bloco = ''       OR e.destinatario.bloco = :bloco)
+                  AND (:apartamento = '' OR e.destinatario.apartamento = :apartamento)
+                          AND (:statusEntrega IS NULL OR e.status = :statusEntrega)
+              AND e.dataHoraChegada >= :de
+              AND e.dataHoraChegada <  :ate
             """)
     Page<Entrega> buscar(
-            @Param("status") Status status,
+            @Param("statusDestinatario") Status statusDestinatario,
             @Param("termo") String termo,
             @Param("bloco") String bloco,
             @Param("apartamento") String apartamento,
+            @Param("statusEntrega") StatusEntrega statusEntrega,
+            @Param("de") Instant de,
+            @Param("ate") Instant ate,
             Pageable pageable);
 
     @Query("SELECT e FROM Entrega e WHERE e.id = :id AND e.status = :status")
@@ -86,27 +94,26 @@ public interface EntregaRepository extends JpaRepository<Entrega, Long> {
             LIMIT 10
             """, nativeQuery = true)
     List<UltimasMovimentacoes> movimentacoes();
-    
-    @Query(value="""
-    		SELECT plataforma as plataforma, count(plataforma) as quantidade
-			FROM tb_entrega
-			GROUP BY plataforma;
-    		""", nativeQuery = true)
+
+    @Query(value = """
+             		SELECT plataforma as plataforma, count(plataforma) as quantidade
+            FROM tb_entrega
+            GROUP BY plataforma;
+             		""", nativeQuery = true)
     List<PlataformaPorEntregaResponse> plataformaPorEntregas();
-    
-    
-    @Query(value="""
-    		SELECT 
-			    MONTH(data_hora_chegada) AS mes,
-			    COUNT(*) AS quantidade_entrega
-			FROM tb_entrega
-			WHERE data_hora_chegada >= DATE_FORMAT(CURDATE(), '%Y-01-01 00:00:00')
-			  AND data_hora_chegada < DATE_FORMAT(CURDATE() + INTERVAL 1 YEAR, '%Y-01-01 00:00:00')
-			GROUP BY MONTH(data_hora_chegada)
-			ORDER BY mes;
-    		""", nativeQuery = true)
+
+    @Query(value = """
+             		SELECT
+                MONTH(data_hora_chegada) AS mes,
+                COUNT(*) AS quantidade_entrega
+            FROM tb_entrega
+            WHERE data_hora_chegada >= DATE_FORMAT(CURDATE(), '%Y-01-01 00:00:00')
+              AND data_hora_chegada < DATE_FORMAT(CURDATE() + INTERVAL 1 YEAR, '%Y-01-01 00:00:00')
+            GROUP BY MONTH(data_hora_chegada)
+            ORDER BY mes;
+             		""", nativeQuery = true)
     List<EntregaPorMesResponse> EntregaPorMes();
-    
+
     @Query(value = """
             SELECT
                 DATE_FORMAT(data_hora_chegada, '%d/%m') AS dia,
@@ -117,23 +124,23 @@ public interface EntregaRepository extends JpaRepository<Entrega, Long> {
             ORDER BY MIN(data_hora_chegada)
             """, nativeQuery = true)
     List<EntregaPorDiaResponse> entregaPorDia();
-    
+
     @Query(value = """
-            SELECT
-			    morador.nome AS nome,
-			    morador.apartamento AS apartamento,
-			    morador.bloco AS bloco,
-			    entrega.plataforma AS plataforma,
-			    entrega.status AS status_entrega,
-			    entrega.data_hora_chegada AS chegada,
-			    DATEDIFF(CURDATE(), entrega.data_hora_chegada) as dias_passados
-			FROM tb_entrega AS entrega
-			JOIN tb_moradores AS morador
-			    ON morador.id = entrega.morador_id
-			WHERE entrega.status = 'AGUARDANDO_RETIRADA'
-			ORDER BY entrega.data_hora_chegada ASC
-			LIMIT 10;
-            """, nativeQuery = true)
+                     SELECT
+                morador.nome AS nome,
+                morador.apartamento AS apartamento,
+                morador.bloco AS bloco,
+                entrega.plataforma AS plataforma,
+                entrega.status AS status_entrega,
+                entrega.data_hora_chegada AS chegada,
+                DATEDIFF(CURDATE(), entrega.data_hora_chegada) as dias_passados
+            FROM tb_entrega AS entrega
+            JOIN tb_moradores AS morador
+                ON morador.id = entrega.morador_id
+            WHERE entrega.status = 'AGUARDANDO_RETIRADA'
+            ORDER BY entrega.data_hora_chegada ASC
+            LIMIT 10;
+                     """, nativeQuery = true)
     List<ListaEntregasParadasHaMaisTempo> listaEntregasParadasHaMaisTempo();
-    
+
 }
