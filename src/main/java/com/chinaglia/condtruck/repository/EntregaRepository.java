@@ -33,9 +33,9 @@ public interface EntregaRepository extends JpaRepository<Entrega, Long> {
                       )
                   AND (:bloco = ''       OR e.destinatario.bloco = :bloco)
                   AND (:apartamento = '' OR e.destinatario.apartamento = :apartamento)
-                          AND (:statusEntrega IS NULL OR e.status = :statusEntrega)
-              AND e.dataHoraChegada >= :de
-              AND e.dataHoraChegada <  :ate
+                  AND (:statusEntrega IS NULL OR e.status = :statusEntrega)
+                  AND (:de  IS NULL OR e.dataHoraChegada >= :de)
+                  AND (:ate IS NULL OR e.dataHoraChegada <  :ate)
             """)
     Page<Entrega> buscar(
             @Param("statusDestinatario") Status statusDestinatario,
@@ -138,6 +138,7 @@ public interface EntregaRepository extends JpaRepository<Entrega, Long> {
             JOIN tb_moradores AS morador
                 ON morador.id = entrega.morador_id
             WHERE entrega.status = 'AGUARDANDO_RETIRADA'
+            AND morador.status = 'ATIVO'
             ORDER BY entrega.data_hora_chegada ASC
             LIMIT 10;
                      """, nativeQuery = true)

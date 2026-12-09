@@ -100,18 +100,25 @@ public class EntregaService {
     String blocoBusca = bloco == null ? "" : bloco.trim();
     String apartamentoBusca = apartamento == null ? "" : apartamento.trim();
 
-    LocalDate inicio = dataInicio != null ? dataInicio
-        : dataFim != null ? dataFim
-            : LocalDate.now(ZONA);
-    LocalDate fim = dataFim != null ? dataFim : inicio;
+    Instant de = null;
+    Instant ate = null;
 
-    if (fim.isBefore(inicio)) {
-      throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-          "dataFim não pode ser anterior a dataInicio");
+    boolean pesquisandoSemPeriodo = !termoBusca.isEmpty() && dataInicio == null && dataFim == null;
+
+    if (!pesquisandoSemPeriodo) {
+      LocalDate inicio = dataInicio != null ? dataInicio
+          : dataFim != null ? dataFim
+              : LocalDate.now(ZONA);
+      LocalDate fim = dataFim != null ? dataFim : inicio;
+
+      if (fim.isBefore(inicio)) {
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+            "dataFim não pode ser anterior a dataInicio");
+      }
+
+      de = inicio.atStartOfDay(ZONA).toInstant();
+      ate = fim.plusDays(1).atStartOfDay(ZONA).toInstant();
     }
-
-    Instant de = inicio.atStartOfDay(ZONA).toInstant();
-    Instant ate = fim.plusDays(1).atStartOfDay(ZONA).toInstant();
 
     return entregaRepository
         .buscar(Status.ATIVO, termoBusca, blocoBusca, apartamentoBusca, statusEntrega, de, ate, pageable)
