@@ -37,7 +37,6 @@ public class GlobalExceptionHandler {
 
         @ExceptionHandler(MethodArgumentNotValidException.class)
         public ResponseEntity<ApiResponseError<Void>> handleValidaRequest(MethodArgumentNotValidException exception, HttpServletRequest request) {
-                // Extrai cada erro no formato "campo: mensagem" (ex: "nome: informe o nome")
                 List<String> errosDetalhados = exception.getBindingResult()
                                 .getFieldErrors()
                                 .stream()

@@ -144,4 +144,27 @@ public interface EntregaRepository extends JpaRepository<Entrega, Long> {
                      """, nativeQuery = true)
     List<ListaEntregasParadasHaMaisTempo> listaEntregasParadasHaMaisTempo();
 
+    @Query("""
+            SELECT e FROM Entrega e
+            JOIN FETCH e.destinatario d
+            WHERE (:statusDestinatario IS NULL OR d.status = :statusDestinatario)
+              AND (:termo = ''
+                   OR LOWER(d.nome) LIKE LOWER(CONCAT('%', :termo, '%'))
+                   OR d.cpf LIKE CONCAT('%', :termo, '%'))
+              AND (:bloco = '' OR d.bloco = :bloco)
+              AND (:apartamento = '' OR d.apartamento = :apartamento)
+              AND (:statusEntrega IS NULL OR e.status = :statusEntrega)
+              AND e.dataHoraChegada >= :de
+              AND e.dataHoraChegada < :ate
+            ORDER BY e.dataHoraChegada ASC
+            """)
+    List<Entrega> buscarEntregasRelatorio(
+            @Param("statusDestinatario") Status statusDestinatario,
+            @Param("termo") String termo,
+            @Param("bloco") String bloco,
+            @Param("apartamento") String apartamento,
+            @Param("statusEntrega") StatusEntrega statusEntrega,
+            @Param("de") Instant de,
+            @Param("ate") Instant ate);
+
 }
