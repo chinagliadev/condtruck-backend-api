@@ -93,8 +93,7 @@ public class EntregaService {
    * @return página contendo as entregas correspondentes aos filtros informados
    */
 
-  public Page<EntregaResponse> findAllMorador(Pageable pageable, String termo, String bloco,
-      String apartamento, StatusEntrega statusEntrega, LocalDate dataInicio, LocalDate dataFim) {
+  public Page<EntregaResponse> findAllMorador(Pageable pageable, String termo, String bloco, String apartamento, StatusEntrega statusEntrega, LocalDate dataInicio, LocalDate dataFim) {
 
     String termoBusca = termo == null ? "" : termo.trim();
     String blocoBusca = bloco == null ? "" : bloco.trim();
@@ -106,14 +105,11 @@ public class EntregaService {
     boolean pesquisandoSemPeriodo = !termoBusca.isEmpty() && dataInicio == null && dataFim == null;
 
     if (!pesquisandoSemPeriodo) {
-      LocalDate inicio = dataInicio != null ? dataInicio
-          : dataFim != null ? dataFim
-              : LocalDate.now(ZONA);
+      LocalDate inicio = dataInicio != null ? dataInicio : dataFim != null ? dataFim : LocalDate.now(ZONA);
       LocalDate fim = dataFim != null ? dataFim : inicio;
 
       if (fim.isBefore(inicio)) {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-            "dataFim não pode ser anterior a dataInicio");
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "dataFim não pode ser anterior a dataInicio");
       }
 
       de = inicio.atStartOfDay(ZONA).toInstant();
