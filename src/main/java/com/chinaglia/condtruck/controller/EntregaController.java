@@ -23,6 +23,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import com.chinaglia.condtruck.DTO.request.EntregaRequest;
 import com.chinaglia.condtruck.DTO.request.RegistrarRetiradaRequest;
 import com.chinaglia.condtruck.DTO.response.DashboardResponse;
@@ -39,6 +44,7 @@ import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/entrega")
+@Tag(name = "Entregas", description = "Cadastro, consulta e movimentação das entregas.")
 public class EntregaController {
 
   private final EntregaService service;
@@ -48,6 +54,12 @@ public class EntregaController {
   }
 
   @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @Operation(summary = "Registra uma nova entrega.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "201", description = "Entrega registrada."),
+      @ApiResponse(responseCode = "400", description = "Dados ou arquivo inválidos."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado.")
+  })
   public ResponseEntity<Void> salvar(
       @RequestPart("entrega") @Valid EntregaRequest entregaRequest,
       @RequestPart(value = "foto", required = false) MultipartFile foto) throws IOException {
@@ -63,6 +75,13 @@ public class EntregaController {
    * @return resposta HTTP 204 (No Content) após a atualização
    */
   @PutMapping(value = "/{id}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+  @Operation(summary = "Atualiza uma entrega existente.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "204", description = "Entrega atualizada."),
+      @ApiResponse(responseCode = "400", description = "Dados ou arquivo inválidos."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado."),
+      @ApiResponse(responseCode = "404", description = "Entrega não encontrada.")
+  })
   public ResponseEntity<Void> atualizar(
       @RequestPart("entrega") @Valid EntregaRequest entregaRequest,
       @RequestPart(value = "foto", required = false) MultipartFile foto,
@@ -81,12 +100,24 @@ public class EntregaController {
    * @return página contendo as entregas encontradas
    */
   @GetMapping
+  @Operation(summary = "Consulta entregas com filtros e paginação.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Entregas retornadas."),
+      @ApiResponse(responseCode = "400", description = "Parâmetros inválidos."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado.")
+  })
   public ResponseEntity<Page<EntregaResponse>> findAllEntrega(
+      @Parameter(description = "Busca textual por dados da entrega, morador ou CPF.")
       @RequestParam(required = false, defaultValue = "") String termo,
+      @Parameter(description = "Filtra pelo bloco do condomínio.")
       @RequestParam(required = false, defaultValue = "") String bloco,
+      @Parameter(description = "Filtra pelo apartamento.")
       @RequestParam(required = false, defaultValue = "") String apartamento,
+      @Parameter(description = "Filtra pelo status da entrega.")
       @RequestParam(required = false) StatusEntrega status,
+      @Parameter(description = "Data inicial do período (formato ISO: yyyy-MM-dd).")
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataInicio,
+      @Parameter(description = "Data final do período (formato ISO: yyyy-MM-dd).")
       @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
       @PageableDefault(size = 10, sort = "id") Pageable pageable) {
     return ResponseEntity.ok(
@@ -100,6 +131,12 @@ public class EntregaController {
    * @return dados da entrega encontrada
    */
   @GetMapping("/{id}")
+  @Operation(summary = "Busca uma entrega pelo identificador.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Entrega encontrada."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado."),
+      @ApiResponse(responseCode = "404", description = "Entrega não encontrada.")
+  })
   public ResponseEntity<EntregaResponse> findByIdEntrega(@PathVariable Long id) {
     return ResponseEntity.ok(service.findByIdEntrega(id));
   }
@@ -112,6 +149,13 @@ public class EntregaController {
    * @return resposta HTTP 204 (No Content) após a retirada
    */
   @PatchMapping("retirar/{id}")
+  @Operation(summary = "Registra a retirada de uma entrega.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "204", description = "Retirada registrada."),
+      @ApiResponse(responseCode = "400", description = "Dados da retirada inválidos."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado."),
+      @ApiResponse(responseCode = "404", description = "Entrega não encontrada.")
+  })
   public ResponseEntity<Void> retirarEntrega(@RequestBody @Valid RegistrarRetiradaRequest registrarRetiradaRequest,
       @PathVariable Long id) {
     service.retirarEntrega(registrarRetiradaRequest, id);
@@ -124,6 +168,11 @@ public class EntregaController {
    * @return dados estatísticos das entregas
    */
   @GetMapping("/dashboard")
+  @Operation(summary = "Consulta os indicadores do dashboard de entregas.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Indicadores retornados."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado.")
+  })
   public ResponseEntity<DashboardResponse> entregasDashboard() {
     return ResponseEntity.ok(service.entregasDashboard());
   }
@@ -134,6 +183,11 @@ public class EntregaController {
    * @return lista das movimentações recentes
    */
   @GetMapping("/movimentacao")
+  @Operation(summary = "Consulta as últimas movimentações de entregas.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Movimentações retornadas."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado.")
+  })
   public ResponseEntity<List<UltimasMovimentacoes>> movimentacao() {
     return ResponseEntity.ok(service.movimentacoes());
   }
@@ -144,6 +198,11 @@ public class EntregaController {
    * @return lista de entregas agrupadas por plataforma
    */
   @GetMapping("/plataformas-entrega")
+  @Operation(summary = "Consulta entregas agrupadas por plataforma.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Dados agrupados retornados."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado.")
+  })
   public ResponseEntity<List<PlataformaPorEntregaResponse>> plataformaPorEntrega() {
     return ResponseEntity.ok(service.plataformaPorEntregas());
   }
@@ -154,6 +213,11 @@ public class EntregaController {
    * @return lista de entregas agrupadas mensalmente
    */
   @GetMapping("/entrega-por-mes")
+  @Operation(summary = "Consulta a quantidade de entregas por mês.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Dados mensais retornados."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado.")
+  })
   public ResponseEntity<List<EntregaPorMesResponse>> entregaPorMes() {
     return ResponseEntity.ok(service.EntregaPorMes());
   }
@@ -164,6 +228,11 @@ public class EntregaController {
    * @return lista de entregas agrupadas diariamente
    */
   @GetMapping("/entrega-por-dia")
+  @Operation(summary = "Consulta a quantidade de entregas por dia.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Dados diários retornados."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado.")
+  })
   public ResponseEntity<List<EntregaPorDiaResponse>> entregaPorDia() {
     return ResponseEntity.ok(service.entregaPorDia());
   }
@@ -174,6 +243,11 @@ public class EntregaController {
    * @return lista de entregas ordenadas pelo tempo de permanência
    */
   @GetMapping("/entrega-parada-por-mais-tempo")
+  @Operation(summary = "Consulta as entregas aguardando retirada há mais tempo.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Entregas retornadas."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado.")
+  })
   public ResponseEntity<List<ListaEntregasParadasHaMaisTempo>> listaEntregasParadasHaMaisTempo() {
     return ResponseEntity.ok(service.listaEntregasParadasHaMaisTempo());
   }

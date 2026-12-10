@@ -20,12 +20,23 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtFilter extends OncePerRequestFilter {
 
+    private static final String BEARER_PREFIX = "Bearer ";
+
     private final TokenService tokenService;
     private final UserDetailsService userDetailsService;
 
     public JwtFilter(TokenService tokenService, UserDetailsService userDetailsService) {
         this.tokenService = tokenService;
         this.userDetailsService = userDetailsService;
+    }
+
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        return path.equals("/swagger-ui.html")
+                || path.startsWith("/swagger-ui/")
+                || path.equals("/v3/api-docs")
+                || path.startsWith("/v3/api-docs/");
     }
 
     @Override
@@ -51,6 +62,14 @@ public class JwtFilter extends OncePerRequestFilter {
     }
 
     private String extrairToken(HttpServletRequest req) {
+        String authorization = req.getHeader("Authorization");
+        if (authorization != null && authorization.regionMatches(true, 0, BEARER_PREFIX, 0, BEARER_PREFIX.length())) {
+            String bearerToken = authorization.substring(BEARER_PREFIX.length()).trim();
+            if (!bearerToken.isEmpty()) {
+                return bearerToken;
+            }
+        }
+
         if (req.getCookies() == null) return null;
         return Arrays.stream(req.getCookies())
                 .filter(c -> "token".equals(c.getName()))
