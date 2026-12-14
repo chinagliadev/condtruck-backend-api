@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -27,9 +28,11 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import com.chinaglia.condtruck.DTO.request.LoginRequest;
 import com.chinaglia.condtruck.DTO.request.UsuarioRequest;
 import com.chinaglia.condtruck.model.Usuario;
+import com.chinaglia.condtruck.security.LoginAttemptService;
 import com.chinaglia.condtruck.security.TokenService;
 import com.chinaglia.condtruck.service.UsuarioService;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
@@ -40,6 +43,7 @@ public class UsuarioController {
 
   private final UsuarioService usuarioService;
   private final AuthenticationManager authenticationManager;
+  private final LoginAttemptService loginAttemptService;
   private final TokenService tokenService;
 
   @Value("${api.security.token.expiration-minutes}")
@@ -51,9 +55,11 @@ public class UsuarioController {
  
   public UsuarioController(UsuarioService usuarioService,
       AuthenticationManager authenticationManager,
+      LoginAttemptService loginAttemptService,
       TokenService tokenService) {
     this.usuarioService = usuarioService;
     this.authenticationManager = authenticationManager;
+    this.loginAttemptService = loginAttemptService;
     this.tokenService = tokenService;
   }
 
@@ -102,12 +108,30 @@ public class UsuarioController {
   @ApiResponses({
       @ApiResponse(responseCode = "200", description = "Autenticação realizada com sucesso."),
       @ApiResponse(responseCode = "400", description = "Credenciais em formato inválido."),
-      @ApiResponse(responseCode = "401", description = "Credenciais inválidas.")
+      @ApiResponse(responseCode = "401", description = "Credenciais inválidas."),
+      @ApiResponse(responseCode = "429", description = "Muitas tentativas de login.")
   })
   public ResponseEntity<Void> login(@RequestBody @Valid LoginRequest request,
-      HttpServletResponse response) {
+      HttpServletRequest servletRequest, HttpServletResponse response) {
+    String email = request.email();
+    String ip = servletRequest.getRemoteAddr();
+
+    if (loginAttemptService.isBlocked(email, ip)) {
+      return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+    }
+
     var authToken = new UsernamePasswordAuthenticationToken(request.email(), request.senha());
-    Authentication auth = authenticationManager.authenticate(authToken);
+    Authentication auth;
+    try {
+      auth = authenticationManager.authenticate(authToken);
+    } catch (BadCredentialsException exception) {
+      loginAttemptService.recordFailure(email, ip);
+      if (loginAttemptService.isBlocked(email, ip)) {
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
+      }
+      throw exception;
+    }
+    loginAttemptService.reset(email, ip);
 
     UserDetails usuario = (UserDetails) auth.getPrincipal();
     String token = tokenService.gerarToken(usuario);
