@@ -1,7 +1,6 @@
 package com.chinaglia.condtruck.repository;
 
 import java.time.Instant;
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -112,7 +111,7 @@ public interface EntregaRepository extends JpaRepository<Entrega, Long> {
             GROUP BY MONTH(data_hora_chegada)
             ORDER BY mes;
              		""", nativeQuery = true)
-    List<EntregaPorMesResponse> EntregaPorMes();
+    List<EntregaPorMesResponse> entregaPorMes();
 
     @Query(value = """
             SELECT

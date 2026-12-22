@@ -15,13 +15,14 @@ import com.chinaglia.condtruck.Enum.Status;
 import com.chinaglia.condtruck.globalException.CpfJaExisteException;
 import com.chinaglia.condtruck.globalException.ObjetoNulloException;
 import com.chinaglia.condtruck.globalException.RecursoNaoEncontradoException;
+import com.chinaglia.condtruck.Util.CpfUtil;
 import com.chinaglia.condtruck.mapper.EntregaMapper;
 import com.chinaglia.condtruck.mapper.MoradorMapper;
 import com.chinaglia.condtruck.model.Morador;
 import com.chinaglia.condtruck.repository.MoradorRepository;
 
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MoradorService {
@@ -69,6 +70,7 @@ public class MoradorService {
    * @param apartamento identificação do apartamento
    * @return página contendo os moradores correspondentes aos filtros informados
    */
+  @Transactional(readOnly = true)
   public Page<MoradorResponse> findAllMorador(Pageable pageable, String termo, String bloco, String apartamento) {
     String termoBusca = termo != null ? termo.trim() : "";
     String blocoBusca = bloco != null ? bloco.trim() : "";
@@ -86,6 +88,7 @@ public class MoradorService {
    * @return página contendo os moradores encontrados
    * @see #findAllMorador(Pageable, String, String, String)
    */
+  @Transactional(readOnly = true)
   public Page<MoradorResponse> findAllMorador(Pageable pageable, String termo) {
     return findAllMorador(pageable, termo, "", "");
   }
@@ -98,6 +101,7 @@ public class MoradorService {
    * @throws ObjetoNulloException caso o identificador não seja informado
    * @throws RecursoNaoEncontradoException caso o morador não seja encontrado ou esteja removido
    */
+  @Transactional(readOnly = true)
   public MoradorResponse buscaMoradorPorId(Long id) {
     if (id == null) {
       throw new ObjetoNulloException("Informe o morador");
@@ -127,7 +131,7 @@ public class MoradorService {
     Morador morador = repository.findByIdAndStatusNot(id, Status.REMOVIDO)
         .orElseThrow(() -> new RecursoNaoEncontradoException("Morador não encontrado"));
 
-    String cpfLimpo = request.cpf().replaceAll("\\D", "");
+    String cpfLimpo = CpfUtil.normalizar(request.cpf());
     if (repository.existsByCpfAndIdNot(cpfLimpo, id)) {
       throw new CpfJaExisteException("CPF informado já possui cadastro");
     }
@@ -164,6 +168,7 @@ public class MoradorService {
    * @return dados do morador acompanhados da página de entregas relacionadas
    * @throws EntityNotFoundException caso o morador não seja encontrado ou esteja inativo
    */
+  @Transactional(readOnly = true)
   public MoradorEntrega buscarEntregasPorMorador(Pageable pageable, Long id, String termo) {
     MoradorResponse moradorResponse = repository.findByIdAndStatusNot(id, Status.INATIVO)
         .map(mapper::toDTO)
@@ -181,6 +186,7 @@ public class MoradorService {
    *
    * @return lista de blocos disponíveis
    */
+  @Transactional(readOnly = true)
   public List<BlocoResponse> buscarBlocos() {
     return repository.buscarBlocos().stream()
         .map(BlocoResponse::new)

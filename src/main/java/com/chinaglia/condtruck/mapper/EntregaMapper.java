@@ -21,6 +21,7 @@ public interface EntregaMapper {
   @Mapping(target = "destinatario", ignore = true)
   @Mapping(target = "retiradoPor", ignore = true)
   @Mapping(target = "status", ignore = true)
+  @Mapping(target = "caminhoFoto", ignore = true)
   Entrega toEntity(EntregaRequest request);
 
   @Mapping(source = "destinatario.id", target = "moradorId")
@@ -29,7 +30,7 @@ public interface EntregaMapper {
   @Mapping(source = "recebidaPor.nome", target = "recebidoPor")
   @Mapping(source = "dataHoraRetirada", target = "dataRetirada")
   @Mapping(source = "retiradoPor.nome", target = "retiradaPor")
-  @Mapping(source = "caminhoFoto", target = "fotoUrl", qualifiedByName = "montarFotoUrl")
+  @Mapping(source = ".", target = "fotoUrl", qualifiedByName = "montarFotoUrl")
   EntregaResponse toDto(Entrega entrega);
 
   default String map(StatusEntrega status) {
@@ -41,13 +42,14 @@ public interface EntregaMapper {
   }
 
   @Named("montarFotoUrl")
-  default String montarFotoUrl(String caminhoFoto) {
-    if (caminhoFoto == null) {
+  default String montarFotoUrl(Entrega entrega) {
+    if (entrega.getCaminhoFoto() == null) {
       return null;
     }
     return ServletUriComponentsBuilder.fromCurrentContextPath()
-        .path("/uploads/entregas/")
-        .path(caminhoFoto)
+        .path("/entrega/")
+        .path(String.valueOf(entrega.getId()))
+        .path("/foto")
         .toUriString();
   }
 }

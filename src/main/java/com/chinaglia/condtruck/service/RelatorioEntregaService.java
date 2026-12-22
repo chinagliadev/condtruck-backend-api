@@ -7,6 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.chinaglia.condtruck.Enum.Status;
 import com.chinaglia.condtruck.Enum.StatusEntrega;
@@ -39,6 +40,7 @@ public class RelatorioEntregaService {
    * Sem nenhuma data informada (caso da pesquisa por nome/CPF na tela),
    * considera o último ano até hoje, igual à listagem que não filtra período.
    */
+   @Transactional(readOnly = true)
   public byte[] gerarRelatorio(String termo, String bloco, String apartamento, StatusEntrega statusEntrega,
       LocalDate dataInicio, LocalDate dataFim) {
 
@@ -67,8 +69,8 @@ public class RelatorioEntregaService {
   }
 
   /**
-   * Se o termo for um CPF (só dígitos, pontos, traços e espaços), remove a máscara
-   * pra bater com o CPF salvo só com números. Nome passa como veio.
+   * Se o termo for um CPF (dígitos, pontos, traços e espaços), remove a máscara
+   * para corresponder ao CPF armazenado apenas com números. O nome é mantido como informado.
    */
   private String normalizarTermo(String termo) {
     if (termo == null) {

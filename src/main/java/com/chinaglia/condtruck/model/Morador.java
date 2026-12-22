@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Objects;
 
 import com.chinaglia.condtruck.Enum.Status;
+import com.chinaglia.condtruck.Util.CpfUtil;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Column;
@@ -33,7 +34,7 @@ public class Morador implements Serializable {
   @Column(nullable = false)
   private String nome;
 
-  @Column(nullable = false, unique = true)
+  @Column(nullable = false, unique = true, length = 11)
   private String cpf;
 
   @Column(nullable = false)
@@ -77,7 +78,7 @@ public class Morador implements Serializable {
   }
 
   public void setCpf(String cpf) {
-    this.cpf = cpf;
+    this.cpf = CpfUtil.normalizar(cpf);
   }
 
   public String getTelefone() {

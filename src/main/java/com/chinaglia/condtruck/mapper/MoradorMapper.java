@@ -16,12 +16,12 @@ public interface MoradorMapper {
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "usuario", ignore = true)
   @Mapping(target = "status", ignore = true)
-  @Mapping(target = "cpf", expression = "java(request.cpf().replaceAll(\"\\\\D\", \"\"))")
+  @Mapping(target = "entregas", ignore = true)
   Morador toEntity(MoradorRequestDTO request);
 
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "usuario", ignore = true)
   @Mapping(target = "status", ignore = true)
-  @Mapping(target = "cpf", expression = "java(request.cpf().replaceAll(\"\\\\D\", \"\"))")
+  @Mapping(target = "entregas", ignore = true)
   void updateEntity(MoradorRequestDTO request, @MappingTarget Morador morador);
 }

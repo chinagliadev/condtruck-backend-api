@@ -7,7 +7,7 @@ import jakarta.validation.constraints.Pattern;
 
 public record MoradorRequestDTO(
 
-  @NotBlank(message = "informe o nome") 
+  @NotBlank(message = "Informe o nome")
   String nome,
 
   @NotBlank(message = "Informe o CPF")

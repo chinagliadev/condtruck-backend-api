@@ -13,6 +13,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.beans.factory.annotation.Value;
 
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -21,9 +22,15 @@ import jakarta.servlet.http.HttpServletResponse;
 public class SecurityConfig {
 
     private final JwtFilter jwtFilter;
+    private final boolean swaggerEnabled;
+    private final List<String> allowedOrigins;
 
-    public SecurityConfig(JwtFilter jwtFilter) {
+    public SecurityConfig(JwtFilter jwtFilter,
+            @Value("${springdoc.api-docs.enabled:false}") boolean swaggerEnabled,
+            @Value("${app.cors.allowed-origins:http://localhost:5173}") List<String> allowedOrigins) {
         this.jwtFilter = jwtFilter;
+        this.swaggerEnabled = swaggerEnabled;
+        this.allowedOrigins = allowedOrigins;
     }
 
     @Bean
@@ -34,7 +41,7 @@ public class SecurityConfig {
 
                 .cors(cors -> cors.configurationSource(request -> {
                     CorsConfiguration config = new CorsConfiguration();
-                    config.setAllowedOrigins(List.of("http://localhost:5173")); // sem barra no final
+                    config.setAllowedOrigins(allowedOrigins);
                     config.setAllowedMethods(
                             List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
                     config.setAllowedHeaders(List.of("*"));
@@ -51,13 +58,14 @@ public class SecurityConfig {
                         exception.authenticationEntryPoint((request, response, authException) ->
                                 response.setStatus(HttpServletResponse.SC_UNAUTHORIZED)))
 
-                .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs", "/v3/api-docs/**")
-                        .permitAll()
-                        .requestMatchers("/h2-console/**").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/auth", "/auth/login", "/auth/logout").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/uploads/**").permitAll()
-                        .anyRequest().authenticated())
+                .authorizeHttpRequests(auth -> {
+                    if (swaggerEnabled) {
+                        auth.requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs", "/v3/api-docs/**")
+                                .permitAll();
+                    }
+                    auth.requestMatchers(HttpMethod.POST, "/auth", "/auth/login", "/auth/logout").permitAll()
+                        .anyRequest().authenticated();
+                })
 
                 .formLogin(form -> form.disable())
                 .httpBasic(basic -> basic.disable())

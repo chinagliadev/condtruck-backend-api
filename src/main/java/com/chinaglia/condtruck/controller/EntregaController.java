@@ -5,8 +5,12 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.UrlResource;
 
 import java.io.IOException;
+import java.net.MalformedURLException;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -15,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -88,6 +93,40 @@ public class EntregaController {
       @PathVariable Long id) throws IOException {
     service.atualizar(entregaRequest, foto, id);
     return ResponseEntity.noContent().build();
+  }
+
+  @GetMapping("/{id}/foto")
+  @Operation(summary = "Consulta a foto protegida de uma entrega.")
+  @ApiResponses({
+      @ApiResponse(responseCode = "200", description = "Foto retornada."),
+      @ApiResponse(responseCode = "401", description = "Não autenticado."),
+      @ApiResponse(responseCode = "404", description = "Entrega ou foto não encontrada.")
+  })
+  public ResponseEntity<Resource> buscarFoto(@PathVariable Long id)
+      throws IOException {
+    Path caminhoFoto = service.buscarCaminhoFoto(id);
+
+    Resource recurso;
+    try {
+      recurso = new UrlResource(caminhoFoto.toUri());
+    } catch (MalformedURLException exception) {
+      throw new IOException("Não foi possível acessar a foto da entrega", exception);
+    }
+
+    if (!recurso.exists() || !recurso.isReadable()) {
+      throw new com.chinaglia.condtruck.globalException.RecursoNaoEncontradoException(
+          "Foto da entrega não encontrada");
+    }
+
+    String contentType = java.nio.file.Files.probeContentType(caminhoFoto);
+    if (contentType == null) {
+      contentType = MediaType.APPLICATION_OCTET_STREAM_VALUE;
+    }
+
+    return ResponseEntity.ok()
+        .contentType(MediaType.parseMediaType(contentType))
+        .header(HttpHeaders.CACHE_CONTROL, "private, no-store")
+        .body(recurso);
   }
 
   /**
@@ -219,7 +258,7 @@ public class EntregaController {
       @ApiResponse(responseCode = "401", description = "Não autenticado.")
   })
   public ResponseEntity<List<EntregaPorMesResponse>> entregaPorMes() {
-    return ResponseEntity.ok(service.EntregaPorMes());
+    return ResponseEntity.ok(service.entregaPorMes());
   }
 
   /**

@@ -2,6 +2,7 @@ package com.chinaglia.condtruck.controller;
 
 import java.time.Duration;
 import java.util.Map;
+import java.util.Locale;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
@@ -113,14 +114,14 @@ public class UsuarioController {
   })
   public ResponseEntity<Void> login(@RequestBody @Valid LoginRequest request,
       HttpServletRequest servletRequest, HttpServletResponse response) {
-    String email = request.email();
+    String email = request.email().trim().toLowerCase(Locale.ROOT);
     String ip = servletRequest.getRemoteAddr();
 
     if (loginAttemptService.isBlocked(email, ip)) {
       return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
     }
 
-    var authToken = new UsernamePasswordAuthenticationToken(request.email(), request.senha());
+    var authToken = new UsernamePasswordAuthenticationToken(email, request.senha());
     Authentication auth;
     try {
       auth = authenticationManager.authenticate(authToken);
