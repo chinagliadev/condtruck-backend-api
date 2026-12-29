@@ -1,8 +1,8 @@
-# CondTruck
+# Nechi — Controle de Entregas para Condomínios
 
-Sistema web para organizar o recebimento e o acompanhamento de encomendas em condomínios. O projeto reúne uma API REST em Spring Boot e uma interface web em React.
+Sistema full stack para organizar o recebimento e o acompanhamento de encomendas em condomínios. O projeto reúne uma API REST em Spring Boot e uma interface web em React.
 
-> **Projeto pessoal:** Nechi é uma ideia de empresa que ainda está no papel. O CondTruck é um projeto pessoal em desenvolvimento, criado para estudo e experimentação.
+> **Projeto pessoal finalizado:** Nechi é uma empresa fictícia criada como contexto e identidade visual do sistema. O projeto não foi desenvolvido para uma empresa ou cliente real.
 
 ## Funcionalidades
 
@@ -35,6 +35,8 @@ Sistema web para organizar o recebimento e o acompanhamento de encomendas em con
 - Vite
 - Axios
 - Tailwind CSS
+
+Repositório do frontend: [nechi-entregas-frontend](https://github.com/chinagliadev/nechi-entregas-frontend).
 
 ## Requisitos
 
